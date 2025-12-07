@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Vocabulary Listening Quiz</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      line-height: 1.6;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 0.5rem;
+    }
+    .controls {
+      margin-bottom: 1rem;
+    }
+    select,
+    button {
+      padding: 6px 10px;
+      margin-right: 4px;
+      margin-top: 4px;
+      font-size: 0.95rem;
+    }
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      max-width: 650px;
+    }
+    #status {
+      font-size: 0.9rem;
+      margin-bottom: 0.75rem;
+      color: #555;
+    }
+    #answer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #ddd;
+      font-size: 1.05rem;
+      display: none;
+    }
+    #answer span.word {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Vocabulary Listening Quiz</h1>
+  <p>「Read question」を押すと、定義文と英単語の頭文字が<strong>音声だけで</strong>流れます。<br>
+     「Show answer」をクリックすると、答え（単語＋定義）が表示されます。</p>
+
+  <div class="controls">
+    <label for="setSelector">Unit:</label>
+    <select id="setSelector">
+      <option value="ksb">Knocks, Suits and Bowing</option>
+      <option value="hp">Historical Preservation</option>
+      <option value="lr">Lefties and Righties</option>
+      <option value="bl">The Bucket List</option>
+    </select>
+    <button id="shuffleBtn" type="button">Shuffle</button>
+  </div>
+
+  <div class="card">
+    <div id="status"></div>
+    <button id="playBtn" type="button">▶ Read question</button>
+    <button id="showBtn" type="button">Show answer</button>
+    <button id="nextBtn" type="button">Next</button>
+
+    <div id="answer"></div>
+  </div>
+
+  <script>
+    // ====== DATA ======
+    // Knocks, Suits and Bowing :contentReference[oaicite:0]{index=0}
+    const ksb = [
+      { word: "bowing",       definition: "bending the body forward from the waist as a social gesture or greeting" },
+      { word: "matters",      definition: "is important" },
+      { word: "applicant",    definition: "a candidate" },
+      { word: "prompting",    definition: "causing an action" },
+      { word: "hire",         definition: "employ, give a job to" },
+      { word: "minefield",    definition: "a situation with many hidden problems" },
+      { word: "uniformity",   definition: "sameness" },
+      { word: "paramount",    definition: "of main importance" },
+      { word: "ensemble",     definition: "entire costume" },
+      { word: "loud",         definition: "colorful, showy" },
+      { word: "according to", definition: "as stated or reported by" },
+      { word: "frowned upon", definition: "to show disapproval" },
+      { word: "associated with", definition: "linked together in one’s mind" },
+      { word: "vacant",       definition: "empty, not occupied" },
+      { word: "permission",   definition: "consent" },
+      { word: "warned",       definition: "advised, cautioned" },
+      { word: "regarded as",  definition: "considered to be" },
+      { word: "superiors",    definition: "people in a higher rank, grade or age" }
+    ];
+
+    // Historical Preservation :contentReference[oaicite:1]{index=1}
+    const hp = [
+      { word: "preservation",   definition: "the act of keeping something in good condition" },
+      { word: "desire",         definition: "a strong wish or feeling that you want something" },
+      { word: "heritage",       definition: "traditions, languages or buildings handed down from the past" },
+      { word: "argument",       definition: "a statement or reason for or against a point" },
+      { word: "architecture",   definition: "the character or style of a building" },
+      { word: "reinforce",      definition: "make stronger" },
+      { word: "significant",    definition: "large in amount or quantity" },
+      { word: "generates",      definition: "creates or produces" },
+      { word: "revenue",        definition: "money received" },
+      { word: "upkeep",         definition: "repairs or maintenance" },
+      { word: "renovate",       definition: "put a building into good condition" },
+      { word: "burden",         definition: "a heavy responsibility or a difficult problem" },
+      { word: "immense",        definition: "extremely large" },
+      { word: "specialized",    definition: "particular or specific" },
+      { word: "comprehensive",  definition: "including all aspects" },
+      { word: "functionality",  definition: "usefulness" },
+      { word: "codes",          definition: "rules or regulations" },
+      { word: "adapting",       definition: "changing something to make it suitable" },
+      { word: "prohibitively",  definition: "so high or so much that it prevents something from being done" },
+      { word: "demolish",       definition: "completely destroy a building or structure" },
+      { word: "philosophies",   definition: "sets of beliefs that guide behavior" },
+      { word: "emphasizes",     definition: "gives special attention to" },
+      { word: "authenticity",   definition: "the quality of being real or genuine" },
+      { word: "particularly",   definition: "especially, mostly" },
+      { word: "continuous",     definition: "uninterrupted, nonstop" },
+      { word: "spiritual",      definition: "relating to the soul" }
+    ];
+
+    // Lefties and Righties :contentReference[oaicite:2]{index=2}
+    const lr = [
+      { word: "to an extent",   definition: "to some degree, not completely" },
+      { word: "influenced by",  definition: "affected by" },
+      { word: "drawn to",       definition: "attracted to" },
+      { word: "one another",    definition: "each other" },
+      { word: "measure",        definition: "evaluate" },
+      { word: "hypothesis",     definition: "an explanation based on limited evidence" },
+      { word: "righty / lefty", definition: "right-handed or left-handed person" },
+      { word: "tend to",        definition: "likely to" },
+      { word: "dominant",       definition: "stronger, main" },
+      { word: "perceive",       definition: "recognize" },
+      { word: "come to",        definition: "gradually reach a particular stage" },
+      { word: "associate",      definition: "to connect something in your mind with something else" },
+      { word: "roughly",        definition: "approximately, about" },
+      { word: "politicians",    definition: "members of government, public servants" },
+      { word: "differentiate",  definition: "find the difference between things" },
+      { word: "candidate",      definition: "a person who may be selected for a position or job" },
+      { word: "extends to",     definition: "includes" },
+      { word: "participants",   definition: "people who take part in something" },
+      { word: "applicants",     definition: "people who are trying for a position or job" },
+      { word: "regularly",      definition: "very often" },
+      { word: "extends beyond", definition: "goes further than" },
+      { word: "abstract",       definition: "existing as an idea or feeling, not a physical object" },
+      { word: "like",           definition: "such as, for example" },
+      { word: "hold true",      definition: "be a fact" },
+      { word: "absolute",       definition: "at the greatest degree possible" },
+      { word: "temporarily",    definition: "for a certain period of time, not permanently" }
+    ];
+
+    // The Bucket List :contentReference[oaicite:3]{index=3}
+    const bl = [
+      { word: "take on",          definition: "to be willing or ready to do something" },
+      { word: "mentality",        definition: "a mindset, a way of thinking" },
+      { word: "launch",           definition: "to start a plan, a program and so on" },
+      { word: "consistently",     definition: "in every case, on every occasion" },
+      { word: "attuned to",       definition: "aware of, able to recognize and understand" },
+      { word: "inclined to",      definition: "likely to do" },
+      { word: "hinder",           definition: "to make it difficult for something to happen" },
+      { word: "appoint",          definition: "to give someone a job or position" },
+      { word: "throw oneself into", definition: "to do something actively and enthusiastically" },
+      { word: "daunting",         definition: "seems difficult or intimidating" },
+      { word: "forage",           definition: "to search for food in nature" },
+      { word: "stricture",        definition: "a rule or a restriction" },
+      { word: "obsessive",        definition: "thinking or worrying about something too much" },
+      { word: "roam",             definition: "to wander freely" },
+      { word: "shrink",           definition: "to become smaller" },
+      { word: "perceived",        definition: "thought to be or imagined to be" },
+      { word: "consequence",      definition: "a result" },
+      { word: "sedentary",        definition: "not active" },
+      { word: "obesity",          definition: "being overweight" },
+      { word: "determine",        definition: "to discover a fact or find out" },
+      { word: "reminisce",        definition: "to remember past events in a positive way" },
+      { word: "compile",          definition: "to gather, to create a list of things" },
+      { word: "whittle down",     definition: "to gradually reduce in number" },
+      { word: "reveal",           definition: "to make previously unknown information known" }
+    ];
+
+    const quizData = {
+      ksb,
+      hp,
+      lr,
+      bl
+    };
+
+    // ====== STATE ======
+    let currentSetKey = "ksb";
+    let order = [];
+    let index = 0;
+
+    const statusEl = document.getElementById("status");
+    const answerEl = document.getElementById("answer");
+
+    // ====== FUNCTIONS ======
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+
+    function startSet(key) {
+      currentSetKey = key;
+      const len = quizData[key].length;
+      order = Array.from({ length: len }, (_, i) => i);
+      shuffle(order);
+      index = 0;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const set = quizData[currentSetKey];
+      const item = set[order[index]];
+
+      statusEl.textContent =
+        "Question " + (index + 1) + " of " + set.length +
+        "  (Unit: " + currentSetKey.toUpperCase() + ")";
+
+      // Hide answer text
+      answerEl.style.display = "none";
+      answerEl.textContent = "";
+    }
+
+    function speakCurrent() {
+      const set = quizData[currentSetKey];
+      const item = set[order[index]];
+      const firstLetter = item.word[0].toUpperCase();
+
+      const text =
+        "Definition: " + item.definition +
+        ". First letter of the word: " + firstLetter + ".";
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    }
+
+    function showAnswer() {
+      const set = quizData[currentSetKey];
+      const item = set[order[index]];
+      answerEl.innerHTML =
+        '<span class="word">' + item.word + "</span> – " + item.definition;
+      answerEl.style.display = "block";
+    }
+
+    function nextQuestion() {
+      const set = quizData[currentSetKey];
+      if (index < set.length - 1) {
+        index++;
+        showQuestion();
+      } else {
+        alert("End of this unit. Press “Shuffle” to start again or choose another unit.");
+      }
+    }
+
+    // ====== EVENT LISTENERS ======
+    document.getElementById("playBtn").addEventListener("click", speakCurrent);
+    document.getElementById("showBtn").addEventListener("click", showAnswer);
+    document.getElementById("nextBtn").addEventListener("click", nextQuestion);
+
+    document.getElementById("shuffleBtn").addEventListener("click", function () {
+      startSet(currentSetKey);
+    });
+
+    document
+      .getElementById("setSelector")
+      .addEventListener("change", function (e) {
+        startSet(e.target.value);
+      });
+
+    // 初期表示
+    startSet(currentSetKey);
+  </script>
+</body>
+</html>
